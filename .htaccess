@@ -1,0 +1,10 @@
+RewriteEngine On
+# RewriteCond %{HTTPS}  !=on
+# RewriteRule ^/?(.*) https://%{SERVER_NAME}/$1 [R,L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php/$1 [L]
+
+RewriteRule ^.git/*.*$ - [L,R=404]
+RewriteRule ^.upload/*.*$ - [L,R=404]
+RewriteRule ^.assets/*.*$ - [L,R=404]

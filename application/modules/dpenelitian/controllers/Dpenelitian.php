@@ -1,0 +1,101 @@
+<?php
+defined('BASEPATH') or exit('No direct script access allowed');
+class Dpenelitian extends CI_Controller
+{
+    public function __construct()
+    {
+        parent::__construct();
+        if ($this->session->userdata('log_in') == null){
+            redirect('Login', 'refresh');
+        }
+        $this->login 	= $this->session->userdata('log_in')['is_logged_in'];
+        $this->id		= $this->session->userdata('log_in')['id'];
+        $this->name		= $this->session->userdata('log_in')['name'];
+        $this->role	    = $this->session->userdata('log_in')['role'];
+        $this->prodi	= $this->session->userdata('log_in')['prodi'];
+        $this->username	= $this->session->userdata('log_in')['username'];
+        $this->kontak	= $this->session->userdata('log_in')['kontak'];
+        $this->nidn	    = $this->session->userdata('log_in')['nidn'];
+        $this->nipy	    = $this->session->userdata('log_in')['nipy'];
+        if (empty($this->login) && ($this->role != 'dpenelitian')) {
+            redirect('Login', 'refresh');
+        }
+        $this->logout  = base_url('Login/logout');
+        $this->u3		= $this->uri->segment(3);
+        $this->u4		= $this->uri->segment(4);
+        $this->u5		= $this->uri->segment(5);
+        $this->u6		= $this->uri->segment(6);
+        $this->load->model('M_Universal');
+        $this->load->model('M_hibah');
+        $this->load->model('M_kontrol');
+        $this->load->model('M_tahun');
+        $this->load->model('M_prodi');
+        $this->load->model('M_user');
+        $this->semester = $this->M_kontrol->all()->semester_aktif;
+        $data = $this->M_Universal->getOne(array("id" => $this->id), "users");
+        if (file_exists('upload/profil/'.$data->foto)) {
+            $this->foto = base_url('upload/profil/'.$data->foto);
+        } else {
+            $this->foto = base_url('assets/adminto/assets/images/users/avatar-1.jpg');
+        }
+        $this->load->helper(array('file', 'resize'));
+    }
+    public function index()
+    {
+        $user = $this->M_Universal->getOne(array("id" => $this->id), "users");
+        $label       = $this->M_tahun->all();
+        $prodi       = $this->M_prodi->all();
+        $semester    = $this->M_hibah->jumlah_semester($this->semester);
+        $proposal    = $this->M_hibah->jumlah_proposal();
+        $laporan     = $this->M_hibah->jumlah_laporan();
+        $keseluruhan = $this->M_hibah->jumlah_keseluruhan();
+        $params = array(
+            'title'	=> 'Dashboard',
+            'labels' => $label,
+            'prodis' => $prodi,
+            'proposal' => $proposal,
+            'laporan' => $laporan,
+            'semester'	=> $semester,
+            'user'=>  $user,
+            'keseluruhan'=>  $keseluruhan,
+            'page'	=> 'dashbord');
+        $this->template($params);
+    }
+    public function template($params = array())
+    {
+        if (count( (array)$params) > 0) {
+            if ($this->role == 'dpenelitian') {
+                $params['menu']	= 'menu/menu';
+            } else {
+                redirect('Login', 'refresh');
+            }
+            $this->load->view('template', $params);
+        } else {
+            redirect('Login', 'refresh');
+        }
+    }
+    public function foto()
+    {
+        if(isset($_POST["image"])){
+            $tempdir = "upload/profil/";
+            if (!file_exists($tempdir))
+            mkdir($tempdir);
+
+            $data = $_POST["image"];
+            $image_array_1 = explode(";", $data);
+            $image_array_2 = explode(",", $image_array_1[1]);
+            $data = base64_decode($image_array_2[1]);
+
+            $imageName = $tempdir . time() . '.png';
+            file_put_contents($imageName, $data);
+            @unlink('./upload/profil/'.$this->M_Universal->getOne(array("id" => $this->id), "users")->foto);
+            
+            $dat['foto']	= time() . '.png';
+            $this->M_user->update($dat, $this->id);
+
+            echo '<img src="'.$imageName.'" class="img-thumbnail" />';
+        }
+    }
+}
+/* End of file Belakang.php */
+/* Location: ./application/controllers/Belakang.php */
